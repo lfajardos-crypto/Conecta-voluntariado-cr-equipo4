@@ -7,6 +7,7 @@
     <meta name="description"
         content="Plataforma para visualizar actividades comunitarias en Costa Rica">
     <script src="../js/actividades.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="../css/estilos.css">
     <title>Actividades</title>
 </head>
@@ -39,6 +40,46 @@
             </div>
         </section>
 
+        <section class="seccion-actividades" aria-labelledby="titulo-nueva-actividad">
+            <header>
+                <h2 id="titulo-nueva-actividad">Agregar una actividad</h2>
+                <p class="subtitulo">Completa los datos para agregar una nueva oportunidad de voluntariado.</p>
+            </header>
+
+            <form id="formulario-actividad" class="formulario-actividad">
+                <div>
+                    <label for="nombre-actividad">Nombre</label>
+                    <input id="nombre-actividad" name="nombre" type="text" minlength="3" maxlength="120" required>
+                </div>
+                <div>
+                    <label for="descripcion-actividad">Descripción</label>
+                    <textarea id="descripcion-actividad" name="descripcion" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <div>
+                    <label for="area-actividad">Área temática / Categoría</label>
+                    <input id="area-actividad" name="categoria" type="text" maxlength="80" required>
+                </div>
+                <div>
+                    <label for="ubicacion-actividad">Ubicación / Provincia-Cantón</label>
+                    <input id="ubicacion-actividad" name="ubicacion" type="text" maxlength="120" required>
+                </div>
+                <div>
+                    <label for="requisitos-actividad">Requisitos</label>
+                    <textarea id="requisitos-actividad" name="requisitos" rows="3" maxlength="500" required></textarea>
+                </div>
+                <div>
+                    <label for="fecha-actividad">Fecha</label>
+                    <input id="fecha-actividad" name="fecha" type="date" required>
+                </div>
+                <div>
+                    <label for="cupos-actividad">Cupos</label>
+                    <input id="cupos-actividad" name="cupos" type="number" min="1" max="10000" step="1" required>
+                </div>
+                <button id="guardar-actividad" type="submit">Guardar actividad</button>
+            </form>
+            <p id="mensaje-actividad" role="status" aria-live="polite"></p>
+        </section>
+
         <section class="seccion-actividades" aria-labelledby="titulo-lista-actividades">
             <header>
                 <h2 id="titulo-lista-actividades">Actividades registradas</h2>
@@ -51,17 +92,29 @@
                     <option value="">Todas las áreas</option>
                 </select>
             </div>
+            <p id="mensaje-filtro" role="status" aria-live="polite"></p>
 
             <div class="tabla-actividades-contenedor">
                 <table class="tabla-actividades">
                     <caption>Lista de actividades registradas</caption>
+                    <colgroup>
+                        <col class="columna-id">
+                        <col class="columna-nombre">
+                        <col class="columna-descripcion">
+                        <col class="columna-categoria">
+                        <col class="columna-ubicacion">
+                        <col class="columna-requisitos">
+                        <col class="columna-fecha">
+                        <col class="columna-cupos">
+                        <col class="columna-estado">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>ID</th>
                             <th>Nombre de la actividad</th>
                             <th>Descripción</th>
                             <th>Área temática</th>
-                            <th>Provincia/Cantón</th>
+                            <th>Provincia</th>
                             <th>Requisitos</th>
                             <th>Fecha</th>
                             <th>Cupos</th>

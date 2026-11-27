@@ -1,3 +1,5 @@
+"use strict";
+
 const formulario = document.querySelector("#formulario-inscripcion");
 const campoNombre = document.querySelector("#nombre");
 const campoCorreo = document.querySelector("#correo");
@@ -7,6 +9,8 @@ const campoMotivacion = document.querySelector("#motivacion");
 const checkboxConfirmacion = document.querySelector("#confirmacion");
 const botonEnviar = document.querySelector("#enviar-inscripcion");
 const mensajeInscripcion = document.querySelector("#mensaje-inscripcion");
+const cuerpoTablaInscripciones = document.querySelector("#cuerpo-tabla-inscripciones");
+const apiBaseUrl = window.location.port === "3000" ? "" : "http://localhost:3000";
 
 let actividadesDisponibles = [];
 
@@ -21,26 +25,62 @@ function mostrarAlerta(icono, titulo, texto) {
     });
 }
 
-async function cargarActividades() {
+async function cargarInscripciones() {
     try {
-        const respuesta = await fetch("../data/actividades.json");
+        const respuesta = await fetch(`${apiBaseUrl}/api/inscripciones`);
+        const inscripciones = await respuesta.json();
+        if (!respuesta.ok) {
+            throw new Error(inscripciones.error || "No se pudieron cargar las inscripciones.");
+        }
 
-    if (!respuesta.ok) {
-    throw new Error("No se pudo cargar el archivo JSON.");
+        if (inscripciones.length === 0) {
+            cuerpoTablaInscripciones.replaceChildren();
+            return;
+        }
+
+        const filas = inscripciones.map((inscripcion) => {
+            const fila = document.createElement("tr");
+            [inscripcion.nombre, inscripcion.actividad, inscripcion.estado].forEach((valor) => {
+                const celda = document.createElement("td");
+                celda.textContent = valor;
+                fila.appendChild(celda);
+            });
+            return fila;
+        });
+        if (filas.length === 0) {
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+            celda.colSpan = 3;
+            celda.textContent = "Todavía no hay inscripciones registradas.";
+            fila.appendChild(celda);
+            cuerpoTablaInscripciones.replaceChildren(fila);
+        } else {
+            cuerpoTablaInscripciones.replaceChildren(...filas);
+        }
+    } catch (error) {
+        console.error("No se pudieron cargar las inscripciones:", error);
+        cuerpoTablaInscripciones.replaceChildren();
+    }
 }
 
-const datos = await respuesta.json();
+async function cargarActividades() {
+    try {
+        const respuesta = await fetch(`${apiBaseUrl}/api/actividades`);
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar las actividades desde el servidor.");
+        }
+
+        const datos = await respuesta.json();
         if (!Array.isArray(datos) || datos.length === 0) {
             throw new Error("No hay actividades disponibles.");
         }
-        if (datos.some((actividad) =>
-            actividad.ID === undefined || actividad.ID === null || !actividad.Nombre
-        )) {
-            throw new Error("El archivo contiene actividades sin identificador o nombre.");
+        if (datos.some((actividad) => !actividad.id || !actividad.mongoId || !actividad.nombre)) {
+            throw new Error("El servidor devolvió actividades incompletas.");
         }
 
         actividadesDisponibles = datos.filter((actividad) =>
-        actividad.Estado === "Activa" && Number(actividad.Cupos) > 0
+            actividad.activa && Number(actividad.cupos) > 0
 );
 
         if (actividadesDisponibles.length === 0) {
@@ -48,7 +88,7 @@ const datos = await respuesta.json();
 }
         selectorActividad.replaceChildren(new Option("Selecciona una actividad", ""));
         actividadesDisponibles.forEach((actividad) => {
-            selectorActividad.add(new Option(actividad.Nombre, String(actividad.ID)));
+            selectorActividad.add(new Option(actividad.nombre, actividad.mongoId));
         });
 
         selectorActividad.disabled = false;
@@ -95,7 +135,7 @@ formulario.addEventListener("submit", async (evento) => {
     }
 
     const actividadSeleccionada = actividadesDisponibles.find(
-        (actividad) => String(actividad.ID) === actividadId
+        (actividad) => actividad.mongoId === actividadId
     );
     if (!actividadSeleccionada) {
         selectorActividad.focus();
@@ -127,19 +167,40 @@ formulario.addEventListener("submit", async (evento) => {
         nombre,
         correo,
         telefono,
-        actividadId: actividadSeleccionada.ID,
-        actividad: actividadSeleccionada.Nombre,
+        actividadId: actividadSeleccionada.mongoId,
         motivacion,
         informacionConfirmada: checkboxConfirmacion.checked
     };
 
-    console.log("Inscripción procesada:", inscripcion);
-    console.log("Inscripción en formato JSON:", JSON.stringify(inscripcion));
+    botonEnviar.disabled = true;
+    mensajeInscripcion.textContent = "Guardando inscripción...";
+    try {
+        const respuesta = await fetch(`${apiBaseUrl}/api/inscripciones`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(inscripcion)
+        });
+        const resultado = await respuesta.json();
 
-    const mensaje = "La inscripción se procesó correctamente en esta demostración, pero no se guardó.";
-    mensajeInscripcion.textContent = mensaje;
-    await mostrarAlerta("success", "Inscripción válida", mensaje);
-    formulario.reset();
+        if (!respuesta.ok) {
+            throw new Error(resultado.error || "No se pudo guardar la inscripción.");
+        }
+
+        mensajeInscripcion.textContent = resultado.mensaje;
+        await mostrarAlerta("success", "Inscripción guardada", resultado.mensaje);
+        formulario.reset();
+        await cargarInscripciones();
+    } catch (error) {
+        console.error("No se pudo guardar la inscripción:", error);
+        const mensaje = error instanceof TypeError
+            ? "No se pudo conectar con el servidor. Verifica que el backend esté ejecutándose."
+            : error.message;
+        mensajeInscripcion.textContent = mensaje;
+        await mostrarAlerta("error", "No se pudo guardar la inscripción", mensaje);
+    } finally {
+        botonEnviar.disabled = false;
+    }
 });
 
 cargarActividades();
+cargarInscripciones();
