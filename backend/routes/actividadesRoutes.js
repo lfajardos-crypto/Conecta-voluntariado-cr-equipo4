@@ -37,7 +37,7 @@ function actividadParaRespuesta(actividad) {
 
 router.get("/", async (_request, response, next) => {
     try {
-        const actividades = await Actividad.find().sort({ createdAt: -1 }).lean();
+        const actividades = await Actividad.find().sort({ ID: 1 }).lean();
         response.status(200).json(actividades.map(actividadParaRespuesta));
     } catch (error) {
         next(error);
